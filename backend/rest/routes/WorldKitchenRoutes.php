@@ -3,6 +3,7 @@
  * PRESENTATION LAYER - external API (TheMealDB), "World kitchen" page.
  * The frontend never calls TheMealDB directly: our backend does it, so we control
  * timeouts, error handling, logging and the shape of the data.
+ * Permissions: every logged-in user (the routes are inside the protected group in index.php).
  * OpenAPI documentation: public/v1/docs/paths/WorldKitchenPaths.php
  */
 

@@ -42,6 +42,11 @@ class RecipeDao extends BaseDao
         return $this->query(self::SELECT . " WHERE r.category_id = :category_id ORDER BY r.title", ['category_id' => $category_id]);
     }
 
+    public function count_by_user($user_id)
+    {
+        return (int) $this->query_unique("SELECT COUNT(*) AS total FROM recipes WHERE user_id = :user_id", ['user_id' => $user_id])['total'];
+    }
+
     /** Search box on the recipes page - matches the title or the description. */
     public function search($term)
     {

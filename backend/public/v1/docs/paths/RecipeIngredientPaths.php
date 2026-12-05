@@ -13,7 +13,8 @@ class RecipeIngredientPaths
         tags: ['recipe-ingredients'],
         summary: 'List all recipe ingredients',
         responses: [
-            new OA\Response(response: 200, description: 'List of recipe ingredients', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/RecipeIngredient')))
+            new OA\Response(response: 200, description: 'List of recipe ingredients', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/RecipeIngredient'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getRecipeIngredients() {}
@@ -27,7 +28,8 @@ class RecipeIngredientPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The recipe ingredient', content: new OA\JsonContent(ref: '#/components/schemas/RecipeIngredient')),
-            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getRecipeIngredientsById() {}
@@ -39,7 +41,9 @@ class RecipeIngredientPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/RecipeIngredientInput')),
         responses: [
             new OA\Response(response: 201, description: 'Created recipe ingredient', content: new OA\JsonContent(ref: '#/components/schemas/RecipeIngredient')),
-            new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your recipe (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postRecipeIngredients() {}
@@ -56,7 +60,9 @@ class RecipeIngredientPaths
         responses: [
             new OA\Response(response: 200, description: 'Updated recipe ingredient', content: new OA\JsonContent(ref: '#/components/schemas/RecipeIngredient')),
             new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your recipe (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function putRecipeIngredientsById() {}
@@ -70,7 +76,9 @@ class RecipeIngredientPaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
-            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Recipe ingredient not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your recipe (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function deleteRecipeIngredientsById() {}

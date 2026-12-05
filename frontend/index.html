@@ -11,6 +11,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css" rel="stylesheet">
     <link rel="stylesheet" href="css/spapp.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -34,15 +35,16 @@
                     <a class="nav-link" href="#favorites"><i class="bi bi-heart"></i> Favorites</a>
                     <a class="nav-link" href="#world-kitchen"><i class="bi bi-globe2"></i> World kitchen</a>
 
-                    <span class="nav-section">Administration</span>
-                    <a class="nav-link" href="#categories"><i class="bi bi-tags"></i> Categories</a>
-                    <a class="nav-link" href="#ingredients"><i class="bi bi-basket"></i> Ingredients</a>
-                    <a class="nav-link" href="#reviews"><i class="bi bi-chat-square-text"></i> Reviews</a>
-                    <a class="nav-link" href="#users"><i class="bi bi-people"></i> Users</a>
+                    <!-- admin-only: hidden by CSS unless <body> has the class role-admin (set in app.js from the JWT) -->
+                    <span class="nav-section admin-only">Administration</span>
+                    <a class="nav-link admin-only" href="#categories"><i class="bi bi-tags"></i> Categories</a>
+                    <a class="nav-link admin-only" href="#ingredients"><i class="bi bi-basket"></i> Ingredients</a>
+                    <a class="nav-link admin-only" href="#reviews"><i class="bi bi-chat-square-text"></i> Reviews</a>
+                    <a class="nav-link admin-only" href="#users"><i class="bi bi-people"></i> Users</a>
 
                     <span class="nav-section">Account</span>
                     <a class="nav-link" href="#profile"><i class="bi bi-person-circle"></i> My profile</a>
-                    <a class="nav-link" href="#login"><i class="bi bi-box-arrow-right"></i> Log out</a>
+                    <a class="nav-link logout-link" href="#"><i class="bi bi-box-arrow-right"></i> Log out</a>
                 </nav>
             </div>
         </div>
@@ -57,14 +59,14 @@
 
             <div class="dropdown ms-auto">
                 <button class="btn user-chip dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="avatar">AK</span>
-                    <span class="d-none d-sm-inline">Amel Karšić</span>
-                    <span class="badge text-bg-primary">admin</span>
+                    <span class="avatar" id="user-initials"></span>
+                    <span class="d-none d-sm-inline" id="user-name"></span>
+                    <span class="badge text-bg-primary" id="user-role"></span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="#profile"><i class="bi bi-person me-2"></i>My profile</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="#login"><i class="bi bi-box-arrow-right me-2"></i>Log out</a></li>
+                    <li><a class="dropdown-item logout-link" href="#"><i class="bi bi-box-arrow-right me-2"></i>Log out</a></li>
                 </ul>
             </div>
         </header>
@@ -94,7 +96,28 @@
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/highcharts@11.4.8/highcharts.js"></script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.blockUI/2.70/jquery.blockUI.min.js"></script>
+
 <script src="js/lib/jquery.spapp.js"></script>
+
+<!-- Our application: infrastructure first, then one script per page, app.js last -->
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/rest-client.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/pages/login-page.js"></script>
+<script src="js/pages/register-page.js"></script>
+<script src="js/pages/dashboard-page.js"></script>
+<script src="js/pages/recipes-page.js"></script>
+<script src="js/pages/recipe-details-page.js"></script>
+<script src="js/pages/favorites-page.js"></script>
+<script src="js/pages/world-kitchen-page.js"></script>
+<script src="js/pages/categories-page.js"></script>
+<script src="js/pages/ingredients-page.js"></script>
+<script src="js/pages/reviews-page.js"></script>
+<script src="js/pages/users-page.js"></script>
+<script src="js/pages/profile-page.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

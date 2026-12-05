@@ -93,3 +93,47 @@ and "Try it out" in Swagger UI.
    *How noticed:* read the response text next to the status instead of only the OK/FAIL column.
    *Fix:* ran the request again with valid JSON and got 400 "Field 'instructions' is required.". Lesson: a test
    for an error case must check the message, not only the status code.
+
+## Milestone 4 - Authentication, authorization, middleware, logging, connected frontend
+
+**Tools used:** Claude Code in the terminal - `AuthService` and the JWT login, the four middleware classes,
+`Logger`, the role and ownership rules in the services, and the frontend JavaScript (`rest-client.js`, `auth.js`,
+`app.js`, one page file per view). The structure follows the course reference project (weeks 07-10:
+`AuthMiddleware`, `RoleMiddleware`, `RequestLogMiddleware`, `ErrorMiddleware`, `Logger`, `check_owner()`,
+`RestClient`, `Auth`, `pages/*.js`). Tested against local MySQL with curl (401 without/with a changed token, 403 by
+role and by owner, ids taken from the token) and in a real browser as a user and as an admin (every page, every
+add/edit/delete, 390 px mobile width).
+
+**Most important prompts**
+- "Read the M4 requirements and the reference repo weeks 07-10. Add register/login with bcrypt and JWT, an
+  AuthMiddleware on one protected route group, a reusable RoleMiddleware, request-logging and error-handling
+  middleware and a Logger for info.log and error.log."
+- "Write the permission matrix for Sofra: admins everything; users read everything, change only their own recipes,
+  reviews and favorites. The owner always comes from the token, never from the body."
+- "Connect every view to the API with AJAX through one RestClient: JWT on every request, 401 goes to login, 403
+  shows a message, admin-only menu and buttons, no static data left in the views."
+- "Test it in the browser as amra (user) and amel (admin) and report what fails."
+
+**Cases where the AI was wrong**
+1. *What:* the recipe details page showed a recipe without its instructions and without the number of servings.
+   The details view used `id="recipe-instructions"` and `id="recipe-servings"`, and the recipe form in `recipes.html`
+   already had fields with the same ids. spapp keeps every loaded view in the DOM, so `$("#recipe-instructions")`
+   found the hidden form field instead of the details page.
+   *How noticed:* browser test - opening a recipe after visiting the recipes page showed 0 paragraphs of instructions.
+   *Fix:* renamed the ids in the details view to `details-*`, checked all views for duplicate ids with a small script
+   and added rule 19 to AGENTS.md.
+2. *What:* a PHP fatal error could still reach the client as an HTML page with a stack trace, file paths and status
+   200, although `ErrorMiddleware` is supposed to hide all of that. `ErrorMiddleware` only sees exceptions; a fatal
+   error (here: "Maximum execution time exceeded" while a DNS lookup for TheMealDB was hanging) is printed by PHP itself.
+   *How noticed:* ran `GET /world/search` from a shell without network access and read the raw response instead of
+   only the status code.
+   *Fix:* `display_errors` is switched off and `log_errors` on at the top of `backend/index.php`, so PHP's own
+   messages go to the server log and never into a response.
+3. *What:* log lines were one hour behind the `created_at` values in MySQL (PHP used UTC, MySQL local time), which
+   would make it hard to match a log entry to an action at the defense.
+   *How noticed:* compared the time of a `POST /favorites` line in `info.log` with the row it created.
+   *Fix:* `date_default_timezone_set('Europe/Sarajevo')` in `backend/index.php`.
+4. *What:* choosing a category on the World kitchen page drew every meal of that category at once (168 cards with
+   pictures for "Dessert").
+   *How noticed:* browser test counted the result cards.
+   *Fix:* the page shows the first 24 and a note "Showing 24 of 168 meals".
