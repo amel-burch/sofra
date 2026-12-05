@@ -11,9 +11,10 @@ class FavoritePaths
     #[OA\Get(
         path: '/favorites',
         tags: ['favorites'],
-        summary: 'List all favorites',
+        summary: 'List favorites (admin: all, user: only their own)',
         responses: [
-            new OA\Response(response: 200, description: 'List of favorites', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Favorite')))
+            new OA\Response(response: 200, description: 'List of favorites', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Favorite'))),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getFavorites() {}
@@ -27,7 +28,9 @@ class FavoritePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'The favorite', content: new OA\JsonContent(ref: '#/components/schemas/Favorite')),
-            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your favorite (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getFavoritesById() {}
@@ -39,7 +42,8 @@ class FavoritePaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/FavoriteInput')),
         responses: [
             new OA\Response(response: 201, description: 'Created favorite', content: new OA\JsonContent(ref: '#/components/schemas/Favorite')),
-            new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postFavorites() {}
@@ -56,7 +60,9 @@ class FavoritePaths
         responses: [
             new OA\Response(response: 200, description: 'Updated favorite', content: new OA\JsonContent(ref: '#/components/schemas/Favorite')),
             new OA\Response(response: 400, description: 'Invalid data or broken business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your favorite (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function putFavoritesById() {}
@@ -70,7 +76,9 @@ class FavoritePaths
         ],
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
-            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 404, description: 'Favorite not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Not your favorite (only the owner or an admin)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function deleteFavoritesById() {}

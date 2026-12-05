@@ -4,8 +4,6 @@ require_once __DIR__ . '/../dao/UserDao.php';
 
 class UserService extends BaseService
 {
-    const ROLES = ['admin', 'user'];
-
     protected $entity_name = 'User';
     protected $nullable = ['city'];
 
@@ -18,7 +16,7 @@ class UserService extends BaseService
     public function add($user)
     {
         $user = $this->clean($user);
-        $user['role'] = $user['role'] ?? 'user';
+        $user['role'] = $user['role'] ?? Roles::USER;
         Validator::required($user, ['password']);
         Validator::password($user['password']);
         $this->validate($user);
@@ -40,17 +38,21 @@ class UserService extends BaseService
 
         // Rule: the last admin cannot become a normal user (nobody could manage the app anymore)
         $existing = $this->get_by_id($id);
-        if ($existing['role'] === 'admin' && ($user['role'] ?? 'admin') !== 'admin' && $this->dao->count_by_role('admin') <= 1) {
+        if ($existing['role'] === Roles::ADMIN && ($user['role'] ?? Roles::ADMIN) !== Roles::ADMIN && $this->dao->count_by_role(Roles::ADMIN) <= 1) {
             throw new ValidationException('This is the last admin account, its role cannot be changed.');
         }
         return parent::update($user, $id);
     }
 
     /** Rule: the last admin cannot be deleted. Deleting a user also deletes their recipes, reviews and favorites (ON DELETE CASCADE). */
-    public function delete($id)
+    public function delete($id, $current_user = null)
     {
         $user = $this->get_by_id($id);
-        if ($user['role'] === 'admin' && $this->dao->count_by_role('admin') <= 1) {
+        // Rule (not a permission -> 400): admins cannot delete the account they are logged in with
+        if ($current_user !== null && (int) $current_user['id'] === (int) $id) {
+            throw new ValidationException('You cannot delete your own account.');
+        }
+        if ($user['role'] === Roles::ADMIN && $this->dao->count_by_role(Roles::ADMIN) <= 1) {
             throw new ValidationException('This is the last admin account, it cannot be deleted.');
         }
         $this->dao->delete($id);
@@ -63,7 +65,7 @@ class UserService extends BaseService
         Validator::length($user['last_name'], 'last_name', 2, 50);
         Validator::email($user['email']);
         Validator::length($user['email'], 'email', 5, 100);
-        Validator::one_of($user['role'], 'role', self::ROLES);
+        Validator::one_of($user['role'], 'role', Roles::all());
         if (!empty($user['city'])) {
             Validator::length($user['city'], 'city', 2, 60);
         }

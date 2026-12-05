@@ -31,6 +31,12 @@ class ReviewDao extends BaseDao
         return $this->query(self::SELECT . " WHERE rv.recipe_id = :recipe_id ORDER BY rv.created_at DESC, rv.id DESC", ['recipe_id' => $recipe_id]);
     }
 
+    /** Average of ALL ratings (dashboard); NULL when there are no reviews yet. */
+    public function average_rating()
+    {
+        return $this->query_unique("SELECT ROUND(AVG(rating), 1) AS average FROM reviews")['average'];
+    }
+
     /** One review per user per recipe - checked before insert. */
     public function get_by_user_and_recipe($user_id, $recipe_id)
     {

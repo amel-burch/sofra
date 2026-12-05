@@ -15,8 +15,11 @@ class Config
     public static function DB_USER()     { return self::get_env('DB_USER', 'root'); }
     public static function DB_PASSWORD() { return self::get_env('DB_PASSWORD', ''); }
 
-    // Used from milestone 4 (JWT)
-    public static function JWT_SECRET()  { return self::get_env('JWT_SECRET', 'change-me'); }
+    /* ---------- Authentication (JWT, milestone 4) ---------- */
+    /** Long random string (at least 32 characters). Anybody who knows it can create valid tokens! */
+    public static function JWT_SECRET()     { return self::get_env('JWT_SECRET', 'change-me-to-a-long-random-string-of-at-least-32-characters'); }
+    /** How long a token is valid, in seconds (default: 24 hours). */
+    public static function JWT_EXPIRATION() { return self::get_env('JWT_EXPIRATION', 60 * 60 * 24); }
 
     // TheMealDB (milestone 3). "1" is the public test key.
     public static function MEALDB_BASE_URL() { return self::get_env('MEALDB_BASE_URL', 'https://www.themealdb.com/api/json/v1/'); }

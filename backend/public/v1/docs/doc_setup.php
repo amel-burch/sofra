@@ -12,6 +12,38 @@ use OpenApi\Attributes as OA;
     version: '1.0'
 )]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
+// Authentication: log in with POST /auth/login, copy the "token" and click "Authorize".
+// Every endpoint needs the token unless it says security: [].
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'token', type: 'string', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...')
+    ]
+)]
+#[OA\Schema(
+    schema: 'DashboardStats',
+    properties: [
+        new OA\Property(property: 'recipes', type: 'integer', example: 8),
+        new OA\Property(property: 'cooks', type: 'integer', example: 4),
+        new OA\Property(property: 'average_rating', type: 'number', nullable: true, example: 4.4),
+        new OA\Property(property: 'my_recipes', type: 'integer', example: 2),
+        new OA\Property(property: 'my_favorites', type: 'integer', example: 1),
+        new OA\Property(
+            property: 'admin',
+            type: 'object',
+            description: 'Only sent to admins',
+            properties: [
+                new OA\Property(property: 'reviews', type: 'integer', example: 8),
+                new OA\Property(property: 'categories', type: 'integer', example: 5),
+                new OA\Property(property: 'ingredients', type: 'integer', example: 18),
+                new OA\Property(property: 'admins', type: 'integer', example: 1)
+            ]
+        )
+    ]
+)]
 #[OA\Schema(
     schema: 'Error',
     properties: [new OA\Property(property: 'error', type: 'string', example: 'Field \'title\' is required.')]
@@ -94,9 +126,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'RecipeInput',
-    required: ['user_id', 'category_id', 'title', 'instructions'],
+    required: ['category_id', 'title', 'instructions'],
     properties: [
-        new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'Author (cannot be changed later)'),
         new OA\Property(property: 'category_id', type: 'integer', example: 3),
         new OA\Property(property: 'title', type: 'string', example: 'Begova čorba'),
         new OA\Property(property: 'description', type: 'string', nullable: true, example: 'The bey\'s soup with chicken and okra.'),
@@ -163,9 +194,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'ReviewInput',
-    required: ['user_id', 'recipe_id', 'rating'],
+    required: ['recipe_id', 'rating'],
     properties: [
-        new OA\Property(property: 'user_id', type: 'integer', example: 3, description: 'Cannot be changed later'),
         new OA\Property(property: 'recipe_id', type: 'integer', example: 6, description: 'Cannot be changed later'),
         new OA\Property(property: 'rating', type: 'integer', minimum: 1, maximum: 5, example: 5),
         new OA\Property(property: 'comment', type: 'string', nullable: true, example: 'Just like my grandmother makes it.')
@@ -176,6 +206,7 @@ use OpenApi\Attributes as OA;
     allOf: [new OA\Schema(ref: '#/components/schemas/ReviewInput')],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(property: 'user_id', type: 'integer', example: 3, description: 'Always the logged-in user (taken from the token)'),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'user_name', type: 'string', example: 'Emina Softić'),
         new OA\Property(property: 'recipe_title', type: 'string', example: 'Tufahije')
@@ -183,9 +214,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'FavoriteInput',
-    required: ['user_id', 'recipe_id'],
+    required: ['recipe_id'],
     properties: [
-        new OA\Property(property: 'user_id', type: 'integer', example: 3, description: 'Cannot be changed later'),
         new OA\Property(property: 'recipe_id', type: 'integer', example: 1)
     ]
 )]
@@ -194,6 +224,7 @@ use OpenApi\Attributes as OA;
     allOf: [new OA\Schema(ref: '#/components/schemas/FavoriteInput')],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(property: 'user_id', type: 'integer', example: 3, description: 'Always the logged-in user (taken from the token)'),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'recipe_title', type: 'string', example: 'Burek'),
         new OA\Property(property: 'category_name', type: 'string', example: 'Pita')

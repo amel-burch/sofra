@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../utils/exceptions.php';
 require_once __DIR__ . '/../../utils/Validator.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 
 /**
  * BaseService - common business logic for every entity.
@@ -90,6 +91,22 @@ class BaseService
             }
         }
         return $entity;
+    }
+
+    /**
+     * AUTHORIZATION on one object ("is this YOUR recipe?") - RoleMiddleware cannot know that,
+     * because it does not load the row. Admins may touch everything.
+     * $current_user is Flight::get('user'); null means "no user context" (e.g. the DAO test script).
+     */
+    protected function check_owner($entity, $current_user, $what = null)
+    {
+        if ($current_user === null || $current_user['role'] === Roles::ADMIN) {
+            return;
+        }
+        if ((int) $entity['user_id'] !== (int) $current_user['id']) {
+            $what = $what ?? strtolower($this->entity_name) . 's';
+            throw new ForbiddenException("You can only change your own $what.");
+        }
     }
 
     /** 400 (not 404) when a foreign key in the body points to nothing - the request data is wrong. */

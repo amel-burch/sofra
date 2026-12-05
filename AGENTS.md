@@ -13,8 +13,9 @@ Entities: users, categories, recipes, ingredients, recipe_ingredients, reviews, 
 
 ## Technology stack
 - **Frontend:** HTML5, CSS3, JavaScript, jQuery 3, Bootstrap 5, spapp (hash-based SPA router),
-  DataTables, Highcharts. No JS frameworks (React/Vue/Angular are not allowed).
-- **Backend:** PHP 8.2+, FlightPHP 3, PDO (MySQL). No other PHP framework.
+  DataTables, Highcharts, toastr (messages), jQuery BlockUI (loading overlay).
+  No JS frameworks (React/Vue/Angular are not allowed).
+- **Backend:** PHP 8.2+, FlightPHP 3, PDO (MySQL), firebase/php-jwt (JWT), swagger-php. No other PHP framework.
 - **Database:** MySQL 8.
 - **Local server:** `php -S localhost:8000 server.php` or XAMPP.
 
@@ -23,16 +24,22 @@ Entities: users, categories, recipes, ingredients, recipe_ingredients, reviews, 
 frontend/            static SPA - only HTML, CSS and JS
   index.html         app shell; every <section> in <main id="spapp"> is one view
   views/             HTML templates loaded by spapp (one file per view)
-  css/ js/ assets/
+  css/ assets/
+  js/config.js       API URL, role names, token key
+  js/auth.js         token in localStorage, logged-in user read from the JWT payload
+  js/rest-client.js  the ONLY file that calls $.ajax (adds the JWT, handles 401/403)
+  js/utils.js        escape(), datatable(), form and modal helpers
+  js/pages/          one file per view (LoginPage, RecipesPage...), each with init()
+  js/app.js          view guard (public/admin views), role-based layout, spapp routes
 backend/             REST API - only PHP
-  index.php          entry point
+  index.php          entry point: global middleware, public routes, protected route group
   config/            config.example.php (committed), config.php (NOT committed)
   rest/routes/       presentation layer - FlightPHP routes (one file per entity)
-  rest/services/     business logic layer (BaseService + one service per entity, MealDbService)
+  rest/services/     business logic layer (BaseService + one service per entity, AuthService, DashboardService, MealDbService)
   rest/dao/          data access layer (PDO)
-  utils/             Validator (400 rules) and exceptions with HTTP status codes
+  utils/             Validator (400 rules), exceptions with HTTP status codes, Logger (info/error log), Roles
   public/v1/docs/    Swagger UI (index.html), swagger.php, doc_setup.php (schemas), paths/ (one file per route file)
-  middleware/        reusable FlightPHP middleware
+  middleware/        AuthMiddleware (401), RoleMiddleware (403), RequestLogMiddleware, ErrorMiddleware
   logs/              info.log / error.log (NOT committed)
 database/            sofra.sql - schema + sample data (re-import to reset the DB)
 docs/                ERD, AI log
@@ -40,7 +47,7 @@ docs/                ERD, AI log
 
 ## Architecture rules
 1. Never mix backend and frontend code. No PHP in `frontend/`, no HTML output from `backend/`.
-2. Request flow: route → service → DAO → database. Routes never call DAOs; only services do.
+2. Request flow: middleware → route → service → DAO → database. Routes never call DAOs; only services do.
 3. SQL lives only in DAO classes and always uses prepared statements.
 4. Secrets (DB password, JWT secret, API keys) only in `backend/config/config.php`, read via `Config::...()`.
 5. The last `<section>` in `index.html` is the default view (spapp); keep `dashboard` last.
@@ -49,14 +56,25 @@ docs/                ERD, AI log
 7. Never return the `password` column except from `UserDao::get_by_email` (login).
 8. Schema changes go into `database/sofra.sql` AND `docs/ERD.md` in the same commit.
 9. Routes stay thin: read the request, call ONE service method, `Flight::json(...)`. No try/catch in routes.
-10. Services signal problems by throwing `ValidationException` (400), `NotFoundException` (404),
-    `ExternalServiceException` (503) from `utils/exceptions.php`. `Flight::map('error')` in `index.php`
-    is the only place that builds error responses. Never echo SQL, stack traces or file paths.
+10. Services and middleware signal problems by throwing `ValidationException` (400), `UnauthorizedException` (401),
+    `ForbiddenException` (403), `NotFoundException` (404), `ExternalServiceException` (503) from `utils/exceptions.php`.
+    `ErrorMiddleware` is the only place that builds error responses. Never echo SQL, stack traces or file paths.
 11. Every service extends `BaseService` and puts its rules in `validate($entity, $id)`; `$id` is null on create.
     Use `$nullable` for optional text columns and `$immutable` for ids that must not change on update.
 12. Every new or changed route gets its OpenAPI attributes in `public/v1/docs/paths/<Entity>Paths.php` in the same commit.
 13. External APIs are called only from a backend service with cURL, a timeout from Config, status/JSON checks,
-    `error_log()` on failure and a friendly 503 message. Return only the fields the frontend needs.
+    `Logger::error()` on failure, `Logger::info()` on success and a friendly 503 message. Return only the fields the frontend needs.
+14. Only `POST /auth/register` and `POST /auth/login` are public. Every new route file is required inside the
+    protected group in `index.php` (AuthMiddleware). Never read the `Authorization` header in a route.
+15. The logged-in user is `Flight::get('user')` (from the JWT). Never take a user id or role from the request body:
+    services overwrite `user_id` with the id from the token.
+16. Admin-only routes get `->addMiddleware(new RoleMiddleware([Roles::ADMIN]))`. "Is this the user's own row?" is
+    checked in the service with `check_owner()`. Routes pass `Flight::get('user')` as the last argument.
+17. Logging goes through `utils/Logger.php` only (`backend/logs/info.log`, `error.log`). Never log passwords or tokens.
+18. Frontend: only `js/rest-client.js` calls `$.ajax`; pages use `RestClient.get/post/put/delete`.
+    Text that came from users is inserted with `Utils.escape()` or `.text()`, never as raw HTML.
+19. Element ids must be unique across ALL views (spapp keeps every loaded view in the DOM). Prefix ids with the view name.
+20. Hiding a button for a role is only cosmetic. Every permission must also be enforced in the backend.
 
 ## Naming conventions
 - PHP classes `PascalCase` (`RecipeService`), PHP methods/variables `snake_case` (`get_by_id`).

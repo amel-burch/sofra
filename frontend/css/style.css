@@ -165,3 +165,12 @@ body.auth-mode main#spapp {
 /* ---------- Misc ---------- */
 .empty-state { text-align: center; color: #78716c; padding: 3rem 1rem; }
 .empty-state i { font-size: 2.5rem; display: block; margin-bottom: .5rem; }
+
+/* ---------- Milestone 4: role-based UI + dynamic content ---------- */
+/* Elements only for admins. This only HIDES them - the real protection is RoleMiddleware in the backend. */
+body:not(.role-admin) .admin-only { display: none !important; }
+.cat-other   { background: linear-gradient(135deg, #44403c, #a8a29e); }
+.fav-btn.active { color: #e11d48; }
+.world-thumb { width: 100%; height: 180px; object-fit: cover; }
+.instructions p { margin-bottom: .6rem; }
+.instructions p:last-child { margin-bottom: 0; }

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../utils/exceptions.php';
 require_once __DIR__ . '/../../utils/Validator.php';
+require_once __DIR__ . '/../../utils/Logger.php';
 
 /**
  * Talks to TheMealDB (https://www.themealdb.com/api.php) - the "World kitchen" page.
@@ -67,7 +68,7 @@ class MealDbService
     {
         $data = $this->request('random.php');
         if (empty($data['meals'][0])) {
-            error_log('TheMealDB random.php returned no meal');
+            Logger::error('EXTERNAL TheMealDB random.php returned no meal');
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         return $this->map_meal($data['meals'][0]);
@@ -105,6 +106,7 @@ class MealDbService
             $url .= '?' . http_build_query($params);
         }
 
+        $start = microtime(true);
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -118,18 +120,20 @@ class MealDbService
         $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
         if ($body === false) {                       // timeout, DNS problem, no internet...
-            error_log("TheMealDB request failed: $error ($endpoint)");
+            Logger::error("EXTERNAL TheMealDB request failed: $error ($endpoint)");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         if ($status !== 200) {
-            error_log("TheMealDB returned HTTP $status ($endpoint)");
+            Logger::error("EXTERNAL TheMealDB returned HTTP $status ($endpoint)");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         $data = json_decode($body, true);
         if (!is_array($data)) {
-            error_log("TheMealDB returned invalid JSON ($endpoint)");
+            Logger::error("EXTERNAL TheMealDB returned invalid JSON ($endpoint)");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
+        // Every external API call is written to the info log (the API key is part of the URL, so only the endpoint is logged)
+        Logger::info(sprintf('EXTERNAL TheMealDB GET %s %d %dms', $endpoint, $status, round((microtime(true) - $start) * 1000)));
         return $data;
     }
 }

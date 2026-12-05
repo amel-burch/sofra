@@ -32,6 +32,11 @@ class FavoriteDao extends BaseDao
         return $this->query(self::SELECT . " WHERE f.user_id = :user_id ORDER BY f.created_at DESC, f.id DESC", ['user_id' => $user_id]);
     }
 
+    public function count_by_user($user_id)
+    {
+        return (int) $this->query_unique("SELECT COUNT(*) AS total FROM favorites WHERE user_id = :user_id", ['user_id' => $user_id])['total'];
+    }
+
     /** A recipe can be saved only once - checked before insert (heart button toggles). */
     public function get_by_user_and_recipe($user_id, $recipe_id)
     {

@@ -63,10 +63,14 @@ class RecipeService extends BaseService
     /**
      * Optional "ingredients": [{ingredient_id, quantity, note}] in the body.
      * The recipe and its ingredients are saved in ONE transaction - all or nothing.
+     * The author is ALWAYS the logged-in user - a "user_id" in the request body is ignored.
      */
-    public function add($recipe)
+    public function add($recipe, $current_user = null)
     {
         $recipe = $this->clean($recipe);
+        if ($current_user !== null) {
+            $recipe['user_id'] = $current_user['id'];
+        }
         $recipe['difficulty'] = $recipe['difficulty'] ?? 'medium';
         $this->validate($recipe);
         $ingredients = $this->validate_ingredients($recipe['ingredients'] ?? []);
@@ -83,9 +87,13 @@ class RecipeService extends BaseService
         return $this->get_details($created['id']);
     }
 
-    /** When "ingredients" is sent, the old list is replaced by the new one; otherwise it stays. */
-    public function update($recipe, $id)
+    /**
+     * When "ingredients" is sent, the old list is replaced by the new one; otherwise it stays.
+     * Users can edit only their own recipes, admins any recipe.
+     */
+    public function update($recipe, $id, $current_user = null)
     {
+        $this->check_owner($this->get_by_id($id), $current_user);
         $recipe = $this->clean($recipe);
         $replace = array_key_exists('ingredients', $recipe);
         $ingredients = $replace ? $this->validate_ingredients($recipe['ingredients']) : [];
@@ -103,6 +111,13 @@ class RecipeService extends BaseService
             throw $e;
         }
         return $this->get_details($id);
+    }
+
+    /** Users can delete only their own recipes, admins any recipe. Ingredients, reviews and favorites go with it (CASCADE). */
+    public function delete($id, $current_user = null)
+    {
+        $this->check_owner($this->get_by_id($id), $current_user);
+        $this->dao->delete($id);
     }
 
     protected function validate($recipe, $id = null)
