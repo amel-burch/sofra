@@ -1,8 +1,12 @@
 <?php
 /**
  * PRESENTATION LAYER - recipes
- * Routes only read the request, call the service and send JSON. Errors (400/404/500) are
- * turned into JSON by Flight::map('error') in index.php.
+ * Routes only read the request, call the service and send JSON. Errors are turned into JSON
+ * by ErrorMiddleware (see index.php).
+ * Every route here is inside the protected group in index.php -> AuthMiddleware already ran,
+ * so Flight::get('user') is the logged-in user (from the JWT, never from the request body).
+ * Permissions: everybody reads and adds recipes (the author is taken from the token);
+ * only the AUTHOR or an admin edits/deletes (checked in the service -> 403).
  * OpenAPI documentation: public/v1/docs/paths/RecipePaths.php
  */
 
@@ -22,15 +26,15 @@ Flight::route('GET /recipes/@id:[0-9]+', function ($id) {
 });
 
 Flight::route('POST /recipes', function () {
-    Flight::json(Flight::recipe_service()->add(Flight::request()->data->getData()), 201);
+    Flight::json(Flight::recipe_service()->add(Flight::request()->data->getData(), Flight::get('user')), 201);
 });
 
 Flight::route('PUT /recipes/@id:[0-9]+', function ($id) {
-    Flight::json(Flight::recipe_service()->update(Flight::request()->data->getData(), $id));
+    Flight::json(Flight::recipe_service()->update(Flight::request()->data->getData(), $id, Flight::get('user')));
 });
 
 Flight::route('DELETE /recipes/@id:[0-9]+', function ($id) {
-    Flight::recipe_service()->delete($id);
+    Flight::recipe_service()->delete($id, Flight::get('user'));
     Flight::json(['message' => 'Recipe deleted.']);
 });
 

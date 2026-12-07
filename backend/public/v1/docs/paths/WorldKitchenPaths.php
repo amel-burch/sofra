@@ -18,7 +18,8 @@ class WorldKitchenPaths
         responses: [
             new OA\Response(response: 200, description: 'Matching meals (empty list when nothing is found)', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Meal'))),
             new OA\Response(response: 400, description: 'Search text too short', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getWorldSearch() {}
@@ -29,7 +30,8 @@ class WorldKitchenPaths
         summary: 'Meal categories',
         responses: [
             new OA\Response(response: 200, description: 'Category names', content: new OA\JsonContent(type: 'array', items: new OA\Items(type: 'string'))),
-            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getWorldCategories() {}
@@ -44,7 +46,8 @@ class WorldKitchenPaths
         responses: [
             new OA\Response(response: 200, description: 'Meals (id, name, picture)', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/MealSummary'))),
             new OA\Response(response: 404, description: 'No meals in this category', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getWorldMealsByCategory() {}
@@ -59,7 +62,8 @@ class WorldKitchenPaths
         responses: [
             new OA\Response(response: 200, description: 'The meal', content: new OA\JsonContent(ref: '#/components/schemas/Meal')),
             new OA\Response(response: 404, description: 'Meal not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getWorldMealById() {}
@@ -70,7 +74,8 @@ class WorldKitchenPaths
         summary: 'A random meal ("Surprise me")',
         responses: [
             new OA\Response(response: 200, description: 'A random meal', content: new OA\JsonContent(ref: '#/components/schemas/Meal')),
-            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 503, description: 'TheMealDB is not available (timeout or error)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function getWorldRandom() {}
