@@ -11,7 +11,9 @@ require __DIR__ . '/../../../vendor/autoload.php';
 
 // Base URL of the API, e.g. http://localhost:8000/backend (works locally and after deployment).
 // No trailing slash: Swagger UI appends paths like /recipes, and backend//recipes would be a 404.
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+// On the hosting platform HTTPS ends at a proxy, which tells us the original scheme in X-Forwarded-Proto.
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+$scheme = $is_https ? 'https' : 'http';
 $path = preg_replace('#public/v1/docs/swagger\.php$#', '', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 define('API_BASE_URL', $scheme . '://' . $_SERVER['HTTP_HOST'] . rtrim($path, '/'));
 

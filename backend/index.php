@@ -35,6 +35,7 @@ require_once __DIR__ . '/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/middleware/RoleMiddleware.php';
 require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
 require_once __DIR__ . '/middleware/ErrorMiddleware.php';
+require_once __DIR__ . '/middleware/SecurityHeadersMiddleware.php';
 require_once __DIR__ . '/utils/Roles.php';
 
 // Register services once, use them in every route: Flight::recipe_service()->...
@@ -55,6 +56,12 @@ Flight::register('dashboard_service', 'DashboardService');
 $request_logger = new RequestLogMiddleware();
 Flight::before('start', function () use ($request_logger) {
     $request_logger->before();
+});
+
+// Security headers on every response (also on 401, 404 and 500)
+$security_headers = new SecurityHeadersMiddleware();
+Flight::before('start', function () use ($security_headers) {
+    $security_headers->before();
 });
 
 // 2. Error handling: every unhandled exception -> JSON response (+ logs/error.log)

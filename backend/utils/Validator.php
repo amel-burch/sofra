@@ -11,6 +11,7 @@ class Validator
     public static function required($data, $fields)
     {
         foreach ($fields as $field) {
+            self::single_value($data[$field] ?? null, $field);
             if (!isset($data[$field]) || (is_scalar($data[$field]) && trim((string) $data[$field]) === '')) {
                 throw new ValidationException("Field '$field' is required.");
             }
@@ -19,6 +20,7 @@ class Validator
 
     public static function length($value, $field, $min, $max)
     {
+        self::single_value($value, $field);
         $length = mb_strlen(trim((string) $value));
         if ($length < $min || $length > $max) {
             throw new ValidationException("Field '$field' must be between $min and $max characters long.");
@@ -67,8 +69,17 @@ class Validator
     /** At least 8 characters, at least one letter and one digit. */
     public static function password($value, $field = 'password')
     {
+        self::single_value($value, $field);
         if (mb_strlen((string) $value) < 8 || !preg_match('/[A-Za-z]/', $value) || !preg_match('/\d/', $value)) {
             throw new ValidationException("Field '$field' must have at least 8 characters, including a letter and a number.");
+        }
+    }
+
+    /** JSON may contain a list or an object where we expect a text or a number: {"title": ["a"]} */
+    private static function single_value($value, $field)
+    {
+        if (is_array($value)) {
+            throw new ValidationException("Field '$field' must be a single value.");
         }
     }
 

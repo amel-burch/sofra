@@ -13,9 +13,9 @@ Entities: users, categories, recipes, ingredients, recipe_ingredients, reviews, 
 
 ## Technology stack
 - **Frontend:** HTML5, CSS3, JavaScript, jQuery 3, Bootstrap 5, spapp (hash-based SPA router),
-  DataTables, Highcharts, toastr (messages), jQuery BlockUI (loading overlay).
+  DataTables, Highcharts, toastr (messages), jQuery Validation, jQuery BlockUI (loading overlay).
   No JS frameworks (React/Vue/Angular are not allowed).
-- **Backend:** PHP 8.2+, FlightPHP 3, PDO (MySQL), firebase/php-jwt (JWT), swagger-php. No other PHP framework.
+- **Backend:** PHP 8.4+, FlightPHP 3, PDO (MySQL), firebase/php-jwt (JWT), swagger-php. No other PHP framework.
 - **Database:** MySQL 8.
 - **Local server:** `php -S localhost:8000 server.php` or XAMPP.
 
@@ -29,7 +29,9 @@ frontend/            static SPA - only HTML, CSS and JS
   js/auth.js         token in localStorage, logged-in user read from the JWT payload
   js/rest-client.js  the ONLY file that calls $.ajax (adds the JWT, handles 401/403)
   js/utils.js        escape(), datatable(), form and modal helpers
-  js/pages/          one file per view (LoginPage, RecipesPage...), each with init()
+  js/validation.js   client rules of every form (jQuery Validation), mirror of the backend rules
+  js/services/       one file per resource: the ONLY files that call RestClient
+  js/controllers/    one file per view (LoginController, RecipesController...), each with init()
   js/app.js          view guard (public/admin views), role-based layout, spapp routes
 backend/             REST API - only PHP
   index.php          entry point: global middleware, public routes, protected route group
@@ -42,7 +44,8 @@ backend/             REST API - only PHP
   middleware/        AuthMiddleware (401), RoleMiddleware (403), RequestLogMiddleware, ErrorMiddleware
   logs/              info.log / error.log (NOT committed)
 database/            sofra.sql - schema + sample data (re-import to reset the DB)
-docs/                ERD, AI log
+docs/                ERD, AI log, deployment steps
+Dockerfile, docker/  production image (Apache + PHP 8.4)
 ```
 
 ## Architecture rules
@@ -71,10 +74,15 @@ docs/                ERD, AI log
 16. Admin-only routes get `->addMiddleware(new RoleMiddleware([Roles::ADMIN]))`. "Is this the user's own row?" is
     checked in the service with `check_owner()`. Routes pass `Flight::get('user')` as the last argument.
 17. Logging goes through `utils/Logger.php` only (`backend/logs/info.log`, `error.log`). Never log passwords or tokens.
-18. Frontend: only `js/rest-client.js` calls `$.ajax`; pages use `RestClient.get/post/put/delete`.
+18. Frontend: only `js/rest-client.js` calls `$.ajax`; only `js/services/*` call
+    `RestClient`. Controllers call services and never contain a URL; services never use `$()` or toastr.
     Text that came from users is inserted with `Utils.escape()` or `.text()`, never as raw HTML.
 19. Element ids must be unique across ALL views (spapp keeps every loaded view in the DOM). Prefix ids with the view name.
 20. Hiding a button for a role is only cosmetic. Every permission must also be enforced in the backend.
+21. Every form uses `Validation.attach()` with rules in `Validation.RULES` that match the service in the backend. Change both
+    sides together; the server check is never removed. Open a modal with `Validation.reset()`.
+22. New folders in `backend/` that are not meant for the browser are added to the block list in `backend/.htaccess`.
+23. Settings of the server come from environment variables (`Config::get_env`). Deployment steps: `docs/DEPLOYMENT.md`.
 
 ## Naming conventions
 - PHP classes `PascalCase` (`RecipeService`), PHP methods/variables `snake_case` (`get_by_id`).

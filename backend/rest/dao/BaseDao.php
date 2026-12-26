@@ -43,6 +43,8 @@ class BaseDao
                     (class_exists('Pdo\Mysql') ? Pdo\Mysql::ATTR_FOUND_ROWS : PDO::MYSQL_ATTR_FOUND_ROWS) => true
                 ]
             );
+            // The database server may run in UTC - created_at must show the same local time as PHP and the logs
+            self::$connection->exec("SET time_zone = '" . date('P') . "'");
         }
         return self::$connection;
     }

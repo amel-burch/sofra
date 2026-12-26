@@ -1,5 +1,5 @@
 /*
- * RestClient - the ONLY place that calls $.ajax.
+ * RestClient - the ONLY place that calls $.ajax. Only the files in js/services/ use it.
  *
  *   RestClient.get("recipes", function (recipes) { ... });
  *   RestClient.post("recipes", { title: "..." }, function (recipe) { ... }, function (message) { ... });

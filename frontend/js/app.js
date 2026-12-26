@@ -57,23 +57,23 @@ const App = {
 };
 
 $(document).ready(function () {
-    // view id -> page object with an init() function
-    const PAGES = {
-        "login": LoginPage,
-        "register": RegisterPage,
-        "dashboard": DashboardPage,
-        "recipes": RecipesPage,
-        "recipe-details": RecipeDetailsPage,
-        "favorites": FavoritesPage,
-        "world-kitchen": WorldKitchenPage,
-        "categories": CategoriesPage,
-        "ingredients": IngredientsPage,
-        "reviews": ReviewsPage,
-        "users": UsersPage,
-        "profile": ProfilePage
+    // view id -> controller with an init() function
+    const CONTROLLERS = {
+        "login": LoginController,
+        "register": RegisterController,
+        "dashboard": DashboardController,
+        "recipes": RecipesController,
+        "recipe-details": RecipeDetailsController,
+        "favorites": FavoritesController,
+        "world-kitchen": WorldKitchenController,
+        "categories": CategoriesController,
+        "ingredients": IngredientsController,
+        "reviews": ReviewsController,
+        "users": UsersController,
+        "profile": ProfileController
     };
 
-    toastr.options = { positionClass: "toast-bottom-right", timeOut: 3500 };
+    toastr.options = { positionClass: "toast-bottom-right", timeOut: 3500, escapeHtml: true };
 
     const app = $.spapp({
         templateDir: "./views/",
@@ -81,11 +81,11 @@ $(document).ready(function () {
         pageNotFound: "error_404"
     });
 
-    Object.keys(PAGES).forEach(function (view) {
+    Object.keys(CONTROLLERS).forEach(function (view) {
         app.route({
             view: view,
             onReady: function () {
-                if (App.canOpen(view)) PAGES[view].init();
+                if (App.canOpen(view)) CONTROLLERS[view].init();
             }
         });
     });

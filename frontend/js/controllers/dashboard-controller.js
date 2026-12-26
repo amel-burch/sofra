@@ -2,16 +2,16 @@
  * Dashboard: personal numbers, chart of recipes per category, top rated recipes.
  * Admins additionally get the numbers of the admin panel (the backend sends them only to admins).
  */
-const DashboardPage = {
+const DashboardController = {
     init: function () {
         $("#dashboard-name").text(Auth.getUser().first_name);
-        DashboardPage.loadStats();
-        DashboardPage.loadChart();
-        DashboardPage.loadTopRated();
+        DashboardController.loadStats();
+        DashboardController.loadChart();
+        DashboardController.loadTopRated();
     },
 
     loadStats: function () {
-        RestClient.get("dashboard", function (stats) {
+        DashboardService.getStats(function (stats) {
             $("#stat-recipes").text(stats.recipes);
             $("#stat-cooks").text(stats.cooks);
             $("#stat-rating").text(stats.average_rating === null ? "–" : stats.average_rating.toFixed(1));
@@ -26,7 +26,7 @@ const DashboardPage = {
     },
 
     loadChart: function () {
-        RestClient.get("categories", function (categories) {
+        CategoryService.getAll(function (categories) {
             Highcharts.chart("recipes-chart", {
                 chart: { type: "column", backgroundColor: "transparent", style: { fontFamily: "Inter" } },
                 title: { text: null },
@@ -40,7 +40,7 @@ const DashboardPage = {
     },
 
     loadTopRated: function () {
-        RestClient.get("recipes/top-rated?limit=5", function (recipes) {
+        RecipeService.getTopRated(5, function (recipes) {
             if (recipes.length === 0) {
                 $("#top-rated-list").html('<li class="list-group-item text-muted">No reviews yet.</li>');
                 return;

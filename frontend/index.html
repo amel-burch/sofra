@@ -91,6 +91,7 @@
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
@@ -101,23 +102,33 @@
 
 <script src="js/lib/jquery.spapp.js"></script>
 
-<!-- Our application: infrastructure first, then one script per page, app.js last -->
+<!-- Our application: infrastructure -> services (requests) -> controllers (one per view) -> app.js last -->
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/rest-client.js"></script>
 <script src="js/utils.js"></script>
-<script src="js/pages/login-page.js"></script>
-<script src="js/pages/register-page.js"></script>
-<script src="js/pages/dashboard-page.js"></script>
-<script src="js/pages/recipes-page.js"></script>
-<script src="js/pages/recipe-details-page.js"></script>
-<script src="js/pages/favorites-page.js"></script>
-<script src="js/pages/world-kitchen-page.js"></script>
-<script src="js/pages/categories-page.js"></script>
-<script src="js/pages/ingredients-page.js"></script>
-<script src="js/pages/reviews-page.js"></script>
-<script src="js/pages/users-page.js"></script>
-<script src="js/pages/profile-page.js"></script>
+<script src="js/validation.js"></script>
+<script src="js/services/auth-service.js"></script>
+<script src="js/services/user-service.js"></script>
+<script src="js/services/category-service.js"></script>
+<script src="js/services/ingredient-service.js"></script>
+<script src="js/services/recipe-service.js"></script>
+<script src="js/services/review-service.js"></script>
+<script src="js/services/favorite-service.js"></script>
+<script src="js/services/dashboard-service.js"></script>
+<script src="js/services/world-kitchen-service.js"></script>
+<script src="js/controllers/login-controller.js"></script>
+<script src="js/controllers/register-controller.js"></script>
+<script src="js/controllers/dashboard-controller.js"></script>
+<script src="js/controllers/recipes-controller.js"></script>
+<script src="js/controllers/recipe-details-controller.js"></script>
+<script src="js/controllers/favorites-controller.js"></script>
+<script src="js/controllers/world-kitchen-controller.js"></script>
+<script src="js/controllers/categories-controller.js"></script>
+<script src="js/controllers/ingredients-controller.js"></script>
+<script src="js/controllers/reviews-controller.js"></script>
+<script src="js/controllers/users-controller.js"></script>
+<script src="js/controllers/profile-controller.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
