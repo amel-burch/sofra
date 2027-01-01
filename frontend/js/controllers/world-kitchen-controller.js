@@ -4,83 +4,79 @@
  * timeout, the error handling and the logging. If TheMealDB is down, the backend answers 503
  * with a friendly message, we show it here, and the rest of Sofra keeps working.
  */
-const WorldKitchenPage = {
+const WorldKitchenController = {
     categoriesLoaded: false,
     MAX_RESULTS: 24,
 
     init: function () {
-        $("#world-search-form").off("submit").on("submit", function (event) {
-            event.preventDefault();
-            WorldKitchenPage.search($("#world-search").val().trim());
+        Validation.attach("#world-search-form", Validation.RULES.worldSearch, function (form) {
+            WorldKitchenController.search(form.q.trim());
         });
         $("#world-category").off("change").on("change", function () {
-            if ($(this).val()) WorldKitchenPage.byCategory($(this).val());
+            if ($(this).val()) WorldKitchenController.byCategory($(this).val());
         });
-        $("#world-random-button").off("click").on("click", WorldKitchenPage.random);
+        $("#world-random-button").off("click").on("click", WorldKitchenController.random);
         $("#world-results").off("click").on("click", ".btn-show-meal", function () {
-            WorldKitchenPage.showMeal($(this).data("id"));
+            WorldKitchenController.showMeal($(this).data("id"));
         });
 
-        if (!WorldKitchenPage.categoriesLoaded) {
-            WorldKitchenPage.loadCategories();
-            WorldKitchenPage.showHint("Search for a dish, browse a category or let us surprise you.");
+        if (!WorldKitchenController.categoriesLoaded) {
+            WorldKitchenController.loadCategories();
+            WorldKitchenController.showHint("Search for a dish, browse a category or let us surprise you.");
         }
     },
 
     loadCategories: function () {
-        RestClient.get("world/categories", function (categories) {
-            WorldKitchenPage.categoriesLoaded = true;
+        WorldKitchenService.getCategories(function (categories) {
+            WorldKitchenController.categoriesLoaded = true;
             $("#world-category").html('<option value="">Browse a category...</option>'
                 + categories.map(c => `<option>${Utils.escape(c)}</option>`).join(""));
-        }, WorldKitchenPage.showError);
+        }, WorldKitchenController.showError);
     },
 
     search: function (term) {
-        if (term.length < 2) {
-            toastr.error("Please enter at least 2 characters to search.");
-            return;
-        }
         $("#world-category").val("");
         Utils.block();
-        RestClient.get("world/search?q=" + encodeURIComponent(term), function (meals) {
+        WorldKitchenService.search(term, function (meals) {
             Utils.unblock();
-            WorldKitchenPage.render(meals, 'Nothing found for "' + term + '".');
-        }, WorldKitchenPage.showError);
+            WorldKitchenController.render(meals, 'Nothing found for "' + term + '".');
+        }, WorldKitchenController.showError);
     },
 
     byCategory: function (category) {
-        $("#world-search").val("");
+        Validation.reset("#world-search-form");
+        $("#world-category").val(category);
         Utils.block();
-        RestClient.get("world/categories/" + encodeURIComponent(category), function (meals) {
+        WorldKitchenService.getByCategory(category, function (meals) {
             Utils.unblock();
-            WorldKitchenPage.render(meals, "No meals in this category.");
-        }, WorldKitchenPage.showError);
+            WorldKitchenController.render(meals, "No meals in this category.");
+        }, WorldKitchenController.showError);
     },
 
     random: function () {
         Utils.block();
-        RestClient.get("world/random", function (meal) {
+        WorldKitchenService.getRandom(function (meal) {
             Utils.unblock();
-            WorldKitchenPage.openMealModal(meal);
-        }, WorldKitchenPage.showError);
+            WorldKitchenController.openMealModal(meal);
+        }, WorldKitchenController.showError);
     },
 
     showMeal: function (id) {
         Utils.block();
-        RestClient.get("world/meals/" + id, function (meal) {
+        WorldKitchenService.getMeal(id, function (meal) {
             Utils.unblock();
-            WorldKitchenPage.openMealModal(meal);
-        }, WorldKitchenPage.showError);
+            WorldKitchenController.openMealModal(meal);
+        }, WorldKitchenController.showError);
     },
 
     render: function (meals, emptyMessage) {
         $("#world-alert").addClass("d-none").removeClass("d-flex");
         if (meals.length === 0) {
-            WorldKitchenPage.showHint(emptyMessage);
+            WorldKitchenController.showHint(emptyMessage);
             return;
         }
         // A category can have more than 100 meals (each with a picture) - show the first ones only
-        const shown = meals.slice(0, WorldKitchenPage.MAX_RESULTS);
+        const shown = meals.slice(0, WorldKitchenController.MAX_RESULTS);
         const note = meals.length > shown.length
             ? `<div class="col-12 text-muted small">Showing ${shown.length} of ${meals.length} meals. Use the search to narrow it down.</div>`
             : "";

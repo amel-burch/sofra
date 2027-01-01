@@ -2,33 +2,30 @@
  * Users (admin): DataTable + add/edit/delete modals.
  * The password is required for a new user and optional when editing (empty = keep the old one).
  */
-const UsersPage = {
+const UsersController = {
     users: [],
 
     init: function () {
-        UsersPage.load();
+        UsersController.load();
 
         $("#add-user-button").off("click").on("click", function () {
-            $("#user-form")[0].reset();
+            Validation.reset("#user-form");
             $("#user-form [name=id]").val("");
             $("#user-modal-title").text("Add user");
             $("#users-password-help").text("At least 8 characters, with a letter and a number.");
             Utils.showModal("#user-modal");
         });
-        $("#user-form").off("submit").on("submit", function (event) {
-            event.preventDefault();
-            UsersPage.save(Utils.formData("#user-form"));
-        });
-        $("#confirm-delete-user").off("click").on("click", UsersPage.remove);
+        Validation.attach("#user-form", Validation.RULES.user, UsersController.save);
+        $("#confirm-delete-user").off("click").on("click", UsersController.remove);
 
         $("#users-table").off("click")
-            .on("click", ".btn-edit", function () { UsersPage.openEditModal($(this).data("id")); })
-            .on("click", ".btn-delete", function () { UsersPage.openDeleteModal($(this).data("id")); });
+            .on("click", ".btn-edit", function () { UsersController.openEditModal($(this).data("id")); })
+            .on("click", ".btn-delete", function () { UsersController.openDeleteModal($(this).data("id")); });
     },
 
     load: function () {
-        RestClient.get("users", function (users) {
-            UsersPage.users = users;
+        UserService.getAll(function (users) {
+            UsersController.users = users;
             const me = Auth.getUser();
             Utils.datatable("users-table", [
                 {
@@ -53,12 +50,12 @@ const UsersPage = {
     },
 
     find: function (id) {
-        return UsersPage.users.find(user => Number(user.id) === Number(id));
+        return UsersController.users.find(user => Number(user.id) === Number(id));
     },
 
     openEditModal: function (id) {
-        const user = UsersPage.find(id);
-        $("#user-form")[0].reset();
+        const user = UsersController.find(id);
+        Validation.reset("#user-form");
         Utils.fillForm("#user-form", {
             id: user.id, first_name: user.first_name, last_name: user.last_name,
             email: user.email, role: user.role, city: user.city
@@ -72,29 +69,35 @@ const UsersPage = {
         const id = user.id;
         delete user.id;
         const done = function () {
+            Utils.unblock();
             Utils.hideModal("#user-modal");
             toastr.success("User saved.");
-            UsersPage.load();
+            UsersController.load();
         };
+        const failed = function (message) {
+            Utils.unblock();
+            toastr.error(message);                   // rule that only the server can check - the modal stays open
+        };
+        Utils.block();
         if (id) {
-            RestClient.put("users/" + id, user, done);
+            UserService.update(id, user, done, failed);
         } else {
-            RestClient.post("users", user, done);
+            UserService.create(user, done, failed);
         }
     },
 
     openDeleteModal: function (id) {
-        const user = UsersPage.find(id);
+        const user = UsersController.find(id);
         $("#delete-user-name").text(user.first_name + " " + user.last_name);
         $("#confirm-delete-user").data("id", id);
         Utils.showModal("#delete-user-modal");
     },
 
     remove: function () {
-        RestClient.delete("users/" + $("#confirm-delete-user").data("id"), function () {
+        UserService.remove($("#confirm-delete-user").data("id"), function () {
             Utils.hideModal("#delete-user-modal");
             toastr.success("User deleted.");
-            UsersPage.load();
+            UsersController.load();
         }, function (message) {
             Utils.hideModal("#delete-user-modal");
             toastr.error(message);                   // e.g. "You cannot delete your own account."

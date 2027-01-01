@@ -3,7 +3,7 @@
  * Edit and delete buttons are shown only to the author of a recipe and to admins;
  * the backend checks the same rule again (403).
  */
-const RecipesPage = {
+const RecipesController = {
     recipes: [],            // result of the last GET /recipes
     favorites: {},          // recipe id -> favorite id (recipes saved by the logged-in user)
     formIngredients: [],    // ingredient rows of the recipe that is open in the modal
@@ -11,47 +11,44 @@ const RecipesPage = {
     searchTimer: null,
 
     init: function () {
-        RecipesPage.loadCategories();
-        RecipesPage.loadIngredients();
-        RecipesPage.load();
+        RecipesController.loadCategories();
+        RecipesController.loadIngredients();
+        RecipesController.load();
 
         // Search: wait until the user stops typing, then ask the backend
         $("#recipe-search").off("input").on("input", function () {
-            clearTimeout(RecipesPage.searchTimer);
-            RecipesPage.searchTimer = setTimeout(RecipesPage.load, 300);
+            clearTimeout(RecipesController.searchTimer);
+            RecipesController.searchTimer = setTimeout(RecipesController.load, 300);
         });
         // Category and difficulty filter the already loaded list in the browser
-        $("#recipe-category-filter, #recipe-difficulty-filter").off("change").on("change", RecipesPage.render);
+        $("#recipe-category-filter, #recipe-difficulty-filter").off("change").on("change", RecipesController.render);
 
-        $("#add-recipe-button").off("click").on("click", RecipesPage.openAddModal);
-        $("#recipe-form").off("submit").on("submit", function (event) {
-            event.preventDefault();
-            RecipesPage.save();
-        });
-        $("#recipe-ingredient-add").off("click").on("click", RecipesPage.addIngredientRow);
+        $("#add-recipe-button").off("click").on("click", RecipesController.openAddModal);
+        Validation.attach("#recipe-form", Validation.RULES.recipe, RecipesController.save);
+        $("#recipe-ingredient-add").off("click").on("click", RecipesController.addIngredientRow);
         $("#recipe-ingredient-list").off("click").on("click", ".btn-remove-ingredient", function () {
-            RecipesPage.formIngredients.splice($(this).data("index"), 1);
-            RecipesPage.renderIngredientRows();
+            RecipesController.formIngredients.splice($(this).data("index"), 1);
+            RecipesController.renderIngredientRows();
         });
-        $("#confirm-delete-recipe").off("click").on("click", RecipesPage.remove);
+        $("#confirm-delete-recipe").off("click").on("click", RecipesController.remove);
 
         $("#recipe-list").off("click")
-            .on("click", ".fav-btn", function () { RecipesPage.toggleFavorite($(this).data("id")); })
-            .on("click", ".btn-edit", function () { RecipesPage.openEditModal($(this).data("id")); })
-            .on("click", ".btn-delete", function () { RecipesPage.openDeleteModal($(this).data("id")); });
+            .on("click", ".fav-btn", function () { RecipesController.toggleFavorite($(this).data("id")); })
+            .on("click", ".btn-edit", function () { RecipesController.openEditModal($(this).data("id")); })
+            .on("click", ".btn-delete", function () { RecipesController.openDeleteModal($(this).data("id")); });
 
         // "Edit recipe" on the details page sends the user here with the id of the recipe to edit
         const pendingEdit = localStorage.getItem("sofra_edit_recipe_id");
         if (pendingEdit) {
             localStorage.removeItem("sofra_edit_recipe_id");
-            RecipesPage.openEditModal(pendingEdit);
+            RecipesController.openEditModal(pendingEdit);
         }
     },
 
     /* ---------- Loading ---------- */
 
     loadCategories: function () {
-        RestClient.get("categories", function (categories) {
+        CategoryService.getAll(function (categories) {
             const options = categories.map(c => `<option value="${c.id}">${Utils.escape(c.name)}</option>`).join("");
             const selected = $("#recipe-category-filter").val();
             $("#recipe-category-filter").html('<option value="">All categories</option>' + options).val(selected || "");
@@ -60,8 +57,8 @@ const RecipesPage = {
     },
 
     loadIngredients: function () {
-        RestClient.get("ingredients", function (ingredients) {
-            RecipesPage.ingredients = ingredients;
+        IngredientService.getAll(function (ingredients) {
+            RecipesController.ingredients = ingredients;
             $("#recipe-ingredient-select").html(ingredients.map(
                 i => `<option value="${i.id}">${Utils.escape(i.name)} (${Utils.escape(i.unit)})</option>`
             ).join(""));
@@ -70,14 +67,14 @@ const RecipesPage = {
 
     /** First my favorites (to draw the hearts), then the recipes. */
     load: function () {
-        RestClient.get("users/" + Auth.getUser().id + "/favorites", function (favorites) {
-            RecipesPage.favorites = {};
-            favorites.forEach(favorite => { RecipesPage.favorites[favorite.recipe_id] = favorite.id; });
+        FavoriteService.getByUser(Auth.getUser().id, function (favorites) {
+            RecipesController.favorites = {};
+            favorites.forEach(favorite => { RecipesController.favorites[favorite.recipe_id] = favorite.id; });
 
             const search = $("#recipe-search").val().trim();
-            RestClient.get("recipes" + (search ? "?search=" + encodeURIComponent(search) : ""), function (recipes) {
-                RecipesPage.recipes = recipes;
-                RecipesPage.render();
+            RecipeService.search(search, function (recipes) {
+                RecipesController.recipes = recipes;
+                RecipesController.render();
             });
         });
     },
@@ -85,7 +82,7 @@ const RecipesPage = {
     render: function () {
         const categoryId = $("#recipe-category-filter").val();
         const difficulty = $("#recipe-difficulty-filter").val();
-        const recipes = RecipesPage.recipes.filter(recipe =>
+        const recipes = RecipesController.recipes.filter(recipe =>
             (!categoryId || String(recipe.category_id) === categoryId) &&
             (!difficulty || recipe.difficulty === difficulty));
 
@@ -93,12 +90,12 @@ const RecipesPage = {
             $("#recipe-list").html('<div class="col-12"><div class="empty-state"><i class="bi bi-journal-x"></i>No recipes found.</div></div>');
             return;
         }
-        $("#recipe-list").html(recipes.map(RecipesPage.card).join(""));
+        $("#recipe-list").html(recipes.map(RecipesController.card).join(""));
     },
 
     card: function (recipe) {
         const style = Utils.categoryStyle(recipe.category_name);
-        const saved = RecipesPage.favorites[recipe.id] !== undefined;
+        const saved = RecipesController.favorites[recipe.id] !== undefined;
         const minutes = Number(recipe.prep_minutes) + Number(recipe.cook_minutes);
         const banner = recipe.image_url
             ? `<img src="${Utils.escape(recipe.image_url)}" alt="">`
@@ -135,17 +132,17 @@ const RecipesPage = {
     /* ---------- Favorites ---------- */
 
     toggleFavorite: function (recipeId) {
-        const favoriteId = RecipesPage.favorites[recipeId];
+        const favoriteId = RecipesController.favorites[recipeId];
         if (favoriteId !== undefined) {
-            RestClient.delete("favorites/" + favoriteId, function () {
+            FavoriteService.remove(favoriteId, function () {
                 toastr.info("Removed from favorites.");
-                RecipesPage.load();
+                RecipesController.load();
             });
         } else {
             // No user_id in the body: the backend takes the owner from the token
-            RestClient.post("favorites", { recipe_id: recipeId }, function () {
+            FavoriteService.create(recipeId, function () {
                 toastr.success("Saved to favorites.");
-                RecipesPage.load();
+                RecipesController.load();
             });
         }
     },
@@ -153,64 +150,70 @@ const RecipesPage = {
     /* ---------- Add / edit ---------- */
 
     openAddModal: function () {
-        $("#recipe-form")[0].reset();
+        Validation.reset("#recipe-form");
         $("#recipe-form [name=id]").val("");
         $("#recipe-difficulty").val("medium");
-        RecipesPage.formIngredients = [];
-        RecipesPage.renderIngredientRows();
+        RecipesController.formIngredients = [];
+        RecipesController.renderIngredientRows();
         $("#recipe-modal-title").text("Add recipe");
         Utils.showModal("#recipe-modal");
     },
 
     /** The list only has summary data - the ingredient rows come from GET /recipes/{id}. */
     openEditModal: function (id) {
-        RestClient.get("recipes/" + id, function (recipe) {
-            $("#recipe-form")[0].reset();
+        RecipeService.getById(id, function (recipe) {
+            Validation.reset("#recipe-form");
             Utils.fillForm("#recipe-form", {
                 id: recipe.id, title: recipe.title, category_id: recipe.category_id,
                 prep_minutes: recipe.prep_minutes, cook_minutes: recipe.cook_minutes, servings: recipe.servings,
                 difficulty: recipe.difficulty, description: recipe.description,
                 instructions: recipe.instructions, image_url: recipe.image_url
             });
-            RecipesPage.formIngredients = recipe.ingredients.map(row => ({
+            RecipesController.formIngredients = recipe.ingredients.map(row => ({
                 ingredient_id: row.ingredient_id, quantity: Number(row.quantity), note: row.note,
                 name: row.ingredient_name, unit: row.unit
             }));
-            RecipesPage.renderIngredientRows();
+            RecipesController.renderIngredientRows();
             $("#recipe-modal-title").text("Edit recipe");
             Utils.showModal("#recipe-modal");
         });
     },
 
     addIngredientRow: function () {
-        const ingredient = RecipesPage.ingredients.find(i => String(i.id) === $("#recipe-ingredient-select").val());
+        const ingredient = RecipesController.ingredients.find(i => String(i.id) === $("#recipe-ingredient-select").val());
         const quantity = Number($("#recipe-ingredient-qty").val());
         if (!ingredient) {
             toastr.error("Choose an ingredient.");
             return;
         }
-        if (!(quantity > 0)) {
-            toastr.error("Enter a quantity greater than 0.");
+        const note = $("#recipe-ingredient-note").val().trim();
+        // Same limits as RecipeService::validate_ingredients() in the backend
+        if (!(quantity >= 0.01 && quantity <= 100000)) {
+            toastr.error("Enter a quantity between 0.01 and 100000.");
             return;
         }
-        if (RecipesPage.formIngredients.some(row => Number(row.ingredient_id) === Number(ingredient.id))) {
+        if (note.length > 100) {
+            toastr.error("The note can have at most 100 characters.");
+            return;
+        }
+        if (RecipesController.formIngredients.some(row => Number(row.ingredient_id) === Number(ingredient.id))) {
             toastr.error("This ingredient is already in the list.");
             return;
         }
-        RecipesPage.formIngredients.push({
-            ingredient_id: ingredient.id, quantity: quantity, note: $("#recipe-ingredient-note").val().trim(),
+        RecipesController.formIngredients.push({
+            ingredient_id: ingredient.id, quantity: quantity, note: note,
             name: ingredient.name, unit: ingredient.unit
         });
         $("#recipe-ingredient-qty, #recipe-ingredient-note").val("");
-        RecipesPage.renderIngredientRows();
+        RecipesController.renderIngredientRows();
     },
 
     renderIngredientRows: function () {
-        if (RecipesPage.formIngredients.length === 0) {
+        if (RecipesController.formIngredients.length === 0) {
             $("#recipe-ingredient-list").html('<li class="list-group-item text-muted">No ingredients added yet.</li>');
             return;
         }
-        $("#recipe-ingredient-list").html(RecipesPage.formIngredients.map((row, index) => `
+        $("#recipe-ingredient-list").html(RecipesController.formIngredients.map((row, index) => `
             <li class="list-group-item d-flex justify-content-between align-items-center">
                 <span>${Utils.quantity(row.quantity)} ${Utils.escape(row.unit)} ${Utils.escape(row.name)}
                     ${row.note ? '<span class="text-muted">· ' + Utils.escape(row.note) + "</span>" : ""}</span>
@@ -218,15 +221,14 @@ const RecipesPage = {
             </li>`).join(""));
     },
 
-    save: function () {
-        const recipe = Utils.formData("#recipe-form");
+    save: function (recipe) {
         const id = recipe.id;
         delete recipe.id;
         // Empty number fields are left out, so the backend uses the default values
         ["prep_minutes", "cook_minutes", "servings"].forEach(function (field) {
             if (recipe[field] === "") delete recipe[field];
         });
-        recipe.ingredients = RecipesPage.formIngredients.map(row => ({
+        recipe.ingredients = RecipesController.formIngredients.map(row => ({
             ingredient_id: row.ingredient_id, quantity: row.quantity, note: row.note || null
         }));
 
@@ -234,7 +236,7 @@ const RecipesPage = {
             Utils.unblock();
             Utils.hideModal("#recipe-modal");
             toastr.success("Recipe saved.");
-            RecipesPage.load();
+            RecipesController.load();
         };
         const failed = function (message) {
             Utils.unblock();
@@ -242,26 +244,26 @@ const RecipesPage = {
         };
         Utils.block();
         if (id) {
-            RestClient.put("recipes/" + id, recipe, done, failed);
+            RecipeService.update(id, recipe, done, failed);
         } else {
-            RestClient.post("recipes", recipe, done, failed);
+            RecipeService.create(recipe, done, failed);
         }
     },
 
     /* ---------- Delete ---------- */
 
     openDeleteModal: function (id) {
-        const recipe = RecipesPage.recipes.find(r => Number(r.id) === Number(id));
+        const recipe = RecipesController.recipes.find(r => Number(r.id) === Number(id));
         $("#delete-recipe-name").text(recipe.title);
         $("#confirm-delete-recipe").data("id", id);
         Utils.showModal("#delete-recipe-modal");
     },
 
     remove: function () {
-        RestClient.delete("recipes/" + $("#confirm-delete-recipe").data("id"), function () {
+        RecipeService.remove($("#confirm-delete-recipe").data("id"), function () {
             Utils.hideModal("#delete-recipe-modal");
             toastr.success("Recipe deleted.");
-            RecipesPage.load();
+            RecipesController.load();
         }, function (message) {
             Utils.hideModal("#delete-recipe-modal");
             toastr.error(message);

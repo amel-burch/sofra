@@ -137,3 +137,27 @@ add/edit/delete, 390 px mobile width).
    pictures for "Dessert").
    *How noticed:* browser test counted the result cards.
    *Fix:* the page shows the first 24 and a note "Showing 24 of 168 meals".
+
+## Milestone 5 - Frontend MVC, validation, deployment
+
+**Tools used:** Claude Code in the terminal - split of the page scripts into services and controllers, `validation.js`,
+the security headers, the `Dockerfile` and `docs/DEPLOYMENT.md`. The structure follows the course reference project
+(weeks 11-13). Tested with the production image and a MySQL container: curl for the server rules and an automated browser
+run through the forms as a user and as an admin, checking which requests were sent.
+
+**Most important prompts**
+- "Do milestone 5: read the requirements, find out what is missing and prepare the best way to deploy it."
+
+**Cases where the AI was wrong**
+1. *What:* the first `Dockerfile` used `php:8.3-apache` like the reference project, and the build failed.
+   `composer.lock` was created on PHP 8.5 and contains Symfony packages that need PHP 8.4.1 or newer.
+   *How noticed:* `composer install` stopped the image build.
+   *Fix:* the image uses PHP 8.4 and the README names the real minimum version.
+2. *What:* the `.htaccess` from milestone 4 sent only non-existing files to `index.php`, so on Apache anybody could open
+   `/backend/logs/info.log` and `error.log` (which contain email addresses).
+   *How noticed:* requested the file from the running container and got `200` with the log lines.
+   *Fix:* `.htaccess` answers `403` for config, logs, source code, `vendor/` and the Composer files.
+3. *What:* after an invalid submit, the next click on "Save" did nothing. The error message disappeared when the field lost
+   focus, the modal became smaller and the button moved away during the click.
+   *How noticed:* the browser test sent no `POST /categories` after the name was corrected.
+   *Fix:* `Validation.attach()` checks a red field again on every `input` event, so the message is gone before the click.

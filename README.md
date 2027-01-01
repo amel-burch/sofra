@@ -4,8 +4,7 @@ Recipe-sharing single-page application focused on Bosnian cuisine (IT 2001 Web P
 Users publish recipes with ingredients, rate and review them and keep a list of favorites.
 Admins manage categories, ingredients and users and moderate reviews.
 
-> **Status:** Milestone 4 - JWT authentication, role-based authorization, request-logging and error-handling
-> middleware, info/error logs, and a frontend that is fully connected to the REST API (no static data).
+> **Status:** Milestone 5 - frontend MVC (services, controllers, views), client and server validation, deployment.
 
 ## Entities
 users, categories, recipes, ingredients, recipe_ingredients, reviews, favorites.
@@ -42,6 +41,7 @@ Base URL, API key (`1` = public test key) and timeout are in `backend/config/con
 | `GET /world/random` | random meal ("Surprise me") |
 
 ## Run locally
+Needs PHP 8.4+ (some locked Composer packages require it), Composer and MySQL 8+.
 ```bash
 mysql -u root -p < database/sofra.sql                            # creates the "sofra" database with sample data
 cp backend/config/config.example.php backend/config/config.php   # then set your DB user/password and a long random JWT_SECRET
@@ -134,18 +134,34 @@ A missing, changed or expired token is answered with `401`.
 **Connected frontend** (`frontend/js/`): `rest-client.js` is the only file that calls `$.ajax`. It adds the JWT to
 every request, sends the user to the login page on `401` and shows a message on `403`. `auth.js` keeps the token,
 `app.js` guards the views and switches the role-based UI (admin menu, admin panel on the dashboard, edit/delete
-buttons only on your own recipes and reviews), and `pages/*.js` has one file per view. All data on every page
+buttons only on your own recipes and reviews), and `controllers/*.js` has one file per view (see milestone 5). All data on every page
 comes from the API.
+
+## Frontend MVC, validation and deployment (milestone 5)
+**Frontend MVC.** view (`views/*.html`, only HTML) → controller (`js/controllers/`, events and DOM) → service
+(`js/services/`, one function per request) → `rest-client.js` (the only `$.ajax`). Controllers never know a URL,
+services never touch the page.
+
+**Validation.** Every form is checked twice with the same rules:
+- browser: `js/validation.js` (jQuery Validation), one entry in `Validation.RULES` per form; an invalid form sends no request;
+- server: `utils/Validator.php` + the services answer `400`. Rules that need the database (unique email, last admin...)
+  exist only here and their message is shown as a toast.
+
+**Security.** Values from the API are escaped before they become HTML, `SecurityHeadersMiddleware` adds four headers to
+every response, and `backend/.htaccess` blocks logs, config, source code and `vendor/` from the web.
+
+**Deployment.** `Dockerfile` (Apache + PHP 8.4) on Railway with a Railway MySQL database.
 
 ## Links
 - Swagger docs: http://localhost:8000/backend/public/v1/docs/ (local)
-- Deployed app: milestone 5
+- Deployed app: https://sofra-production-6d35d886.up.railway.app (steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))
 
 ## Project structure
 ```
-frontend/   index.html, views/, css/, js/ (config, auth, rest-client, utils, app, pages/), assets/
+frontend/   index.html, views/, css/, js/ (config, auth, rest-client, utils, validation, app, services/, controllers/), assets/
 backend/    index.php, config/, middleware/, rest/{routes,services,dao}, utils/, public/v1/docs/ (Swagger), logs/
 database/   sofra.sql (schema + sample data)
-docs/       ERD.md, AI_LOG.md
+docs/       ERD.md, AI_LOG.md, DEPLOYMENT.md
+docker/     start script and redirect page of the Dockerfile
 AGENTS.md   context for AI assistants
 ```

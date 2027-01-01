@@ -3,40 +3,37 @@
  * The id of the recipe comes from the page that opened it (localStorage, see Utils.openRecipe).
  * Users write one review per recipe; if they already did, the form edits it (PUT).
  */
-const RecipeDetailsPage = {
+const RecipeDetailsController = {
     recipeId: null,
     recipe: null,
     favoriteId: null,       // id of MY favorite row for this recipe, null when it is not saved
 
     init: function () {
-        RecipeDetailsPage.recipeId = localStorage.getItem("sofra_recipe_id");
-        if (!RecipeDetailsPage.recipeId) {
+        RecipeDetailsController.recipeId = localStorage.getItem("sofra_recipe_id");
+        if (!RecipeDetailsController.recipeId) {
             window.location.hash = "#recipes";
             return;
         }
 
-        $("#review-form").off("submit").on("submit", function (event) {
-            event.preventDefault();
-            RecipeDetailsPage.saveReview(Utils.formData("#review-form"));
-        });
+        Validation.attach("#review-form", Validation.RULES.review, RecipeDetailsController.saveReview);
         $("#review-list").off("click").on("click", ".btn-delete-review", function () {
-            RecipeDetailsPage.deleteReview($(this).data("id"));
+            RecipeDetailsController.deleteReview($(this).data("id"));
         });
-        $("#recipe-favorite-button").off("click").on("click", RecipeDetailsPage.toggleFavorite);
+        $("#recipe-favorite-button").off("click").on("click", RecipeDetailsController.toggleFavorite);
         $("#recipe-edit-button").off("click").on("click", function () {
-            localStorage.setItem("sofra_edit_recipe_id", RecipeDetailsPage.recipeId);
+            localStorage.setItem("sofra_edit_recipe_id", RecipeDetailsController.recipeId);
             window.location.hash = "#recipes";
         });
 
-        RecipeDetailsPage.loadRecipe();
+        RecipeDetailsController.loadRecipe();
     },
 
     loadRecipe: function () {
-        RestClient.get("recipes/" + RecipeDetailsPage.recipeId, function (recipe) {
-            RecipeDetailsPage.recipe = recipe;
-            RecipeDetailsPage.renderRecipe(recipe);
-            RecipeDetailsPage.loadReviews();
-            RecipeDetailsPage.loadFavorite();
+        RecipeService.getById(RecipeDetailsController.recipeId, function (recipe) {
+            RecipeDetailsController.recipe = recipe;
+            RecipeDetailsController.renderRecipe(recipe);
+            RecipeDetailsController.loadReviews();
+            RecipeDetailsController.loadFavorite();
         }, function (message) {
             toastr.error(message);              // e.g. the recipe was deleted in the meantime (404)
             window.location.hash = "#recipes";
@@ -84,7 +81,7 @@ const RecipeDetailsPage = {
     /* ---------- Reviews ---------- */
 
     loadReviews: function () {
-        RestClient.get("recipes/" + RecipeDetailsPage.recipeId + "/reviews", function (reviews) {
+        ReviewService.getByRecipe(RecipeDetailsController.recipeId, function (reviews) {
             const user = Auth.getUser();
 
             if (reviews.length === 0) {
@@ -95,7 +92,7 @@ const RecipeDetailsPage = {
             }
 
             // Already reviewed? Then the form shows my review and saving it is an update
-            $("#review-form")[0].reset();
+            Validation.reset("#review-form");
             $("#review-form [name=id]").val("");
             $("#review-submit").text("Post");
             const mine = reviews.find(review => Number(review.user_id) === Number(user.id));
@@ -123,30 +120,36 @@ const RecipeDetailsPage = {
 
     saveReview: function (review) {
         const done = function () {
+            Utils.unblock();
             toastr.success("Review saved.");
-            RecipeDetailsPage.loadReviews();
+            RecipeDetailsController.loadReviews();
         };
+        const failed = function (message) {
+            Utils.unblock();
+            toastr.error(message);
+        };
+        Utils.block();
         if (review.id) {
-            RestClient.put("reviews/" + review.id, { rating: review.rating, comment: review.comment }, done);
+            ReviewService.update(review.id, { rating: review.rating, comment: review.comment }, done, failed);
         } else {
             // No user_id in the body: the backend takes the author from the token
-            RestClient.post("reviews", { recipe_id: RecipeDetailsPage.recipeId, rating: review.rating, comment: review.comment }, done);
+            ReviewService.create({ recipe_id: RecipeDetailsController.recipeId, rating: review.rating, comment: review.comment }, done, failed);
         }
     },
 
     deleteReview: function (id) {
-        RestClient.delete("reviews/" + id, function () {
+        ReviewService.remove(id, function () {
             toastr.success("Review deleted.");
-            RecipeDetailsPage.loadReviews();
+            RecipeDetailsController.loadReviews();
         });
     },
 
     /* ---------- Favorite ---------- */
 
     loadFavorite: function () {
-        RestClient.get("users/" + Auth.getUser().id + "/favorites", function (favorites) {
-            const mine = favorites.find(favorite => Number(favorite.recipe_id) === Number(RecipeDetailsPage.recipeId));
-            RecipeDetailsPage.favoriteId = mine ? mine.id : null;
+        FavoriteService.getByUser(Auth.getUser().id, function (favorites) {
+            const mine = favorites.find(favorite => Number(favorite.recipe_id) === Number(RecipeDetailsController.recipeId));
+            RecipeDetailsController.favoriteId = mine ? mine.id : null;
             $("#recipe-favorite-button").html(mine
                 ? '<i class="bi bi-heart-fill me-1"></i> Saved - remove from favorites'
                 : '<i class="bi bi-heart me-1"></i> Save to favorites');
@@ -154,15 +157,15 @@ const RecipeDetailsPage = {
     },
 
     toggleFavorite: function () {
-        if (RecipeDetailsPage.favoriteId !== null) {
-            RestClient.delete("favorites/" + RecipeDetailsPage.favoriteId, function () {
+        if (RecipeDetailsController.favoriteId !== null) {
+            FavoriteService.remove(RecipeDetailsController.favoriteId, function () {
                 toastr.info("Removed from favorites.");
-                RecipeDetailsPage.loadFavorite();
+                RecipeDetailsController.loadFavorite();
             });
         } else {
-            RestClient.post("favorites", { recipe_id: RecipeDetailsPage.recipeId }, function () {
+            FavoriteService.create(RecipeDetailsController.recipeId, function () {
                 toastr.success("Saved to favorites.");
-                RecipeDetailsPage.loadFavorite();
+                RecipeDetailsController.loadFavorite();
             });
         }
     }

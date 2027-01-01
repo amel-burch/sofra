@@ -83,7 +83,7 @@ class BaseService
             throw new ValidationException('The request body must be a JSON object.');
         }
         foreach ($entity as $key => $value) {
-            if (is_string($value)) {
+            if (is_string($value) && $key !== 'password') {      // a password is never changed silently
                 $entity[$key] = trim($value);
                 if ($entity[$key] === '' && in_array($key, $this->nullable, true)) {
                     $entity[$key] = null;

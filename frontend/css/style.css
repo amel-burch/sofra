@@ -174,3 +174,6 @@ body:not(.role-admin) .admin-only { display: none !important; }
 .world-thumb { width: 100%; height: 180px; object-fit: cover; }
 .instructions p { margin-bottom: .6rem; }
 .instructions p:last-child { margin-bottom: 0; }
+
+/* jQuery Validation shows and hides the messages itself (js/validation.js) */
+div.invalid-feedback { display: block; }

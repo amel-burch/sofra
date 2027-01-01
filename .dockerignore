@@ -1,0 +1,9 @@
+.git
+.agents
+.github
+.env
+backend/vendor
+backend/config/config.php
+backend/logs/*
+backend/rest/dao/test.php
+docs

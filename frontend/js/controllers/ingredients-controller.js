@@ -1,32 +1,29 @@
 /*
  * Ingredients (admin): DataTable + add/edit/delete modals.
  */
-const IngredientsPage = {
+const IngredientsController = {
     ingredients: [],
 
     init: function () {
-        IngredientsPage.load();
+        IngredientsController.load();
 
         $("#add-ingredient-button").off("click").on("click", function () {
-            $("#ingredient-form")[0].reset();
+            Validation.reset("#ingredient-form");
             $("#ingredient-form [name=id]").val("");
             $("#ingredient-modal-title").text("Add ingredient");
             Utils.showModal("#ingredient-modal");
         });
-        $("#ingredient-form").off("submit").on("submit", function (event) {
-            event.preventDefault();
-            IngredientsPage.save(Utils.formData("#ingredient-form"));
-        });
-        $("#confirm-delete-ingredient").off("click").on("click", IngredientsPage.remove);
+        Validation.attach("#ingredient-form", Validation.RULES.ingredient, IngredientsController.save);
+        $("#confirm-delete-ingredient").off("click").on("click", IngredientsController.remove);
 
         $("#ingredients-table").off("click")
-            .on("click", ".btn-edit", function () { IngredientsPage.openEditModal($(this).data("id")); })
-            .on("click", ".btn-delete", function () { IngredientsPage.openDeleteModal($(this).data("id")); });
+            .on("click", ".btn-edit", function () { IngredientsController.openEditModal($(this).data("id")); })
+            .on("click", ".btn-delete", function () { IngredientsController.openDeleteModal($(this).data("id")); });
     },
 
     load: function () {
-        RestClient.get("ingredients", function (ingredients) {
-            IngredientsPage.ingredients = ingredients;
+        IngredientService.getAll(function (ingredients) {
+            IngredientsController.ingredients = ingredients;
             Utils.datatable("ingredients-table", [
                 { data: "name", title: "Name", render: name => "<strong>" + Utils.escape(name) + "</strong>" },
                 { data: "unit", title: "Unit", render: unit => Utils.escape(unit) },
@@ -42,11 +39,12 @@ const IngredientsPage = {
     },
 
     find: function (id) {
-        return IngredientsPage.ingredients.find(ingredient => Number(ingredient.id) === Number(id));
+        return IngredientsController.ingredients.find(ingredient => Number(ingredient.id) === Number(id));
     },
 
     openEditModal: function (id) {
-        const ingredient = IngredientsPage.find(id);
+        const ingredient = IngredientsController.find(id);
+        Validation.reset("#ingredient-form");
         Utils.fillForm("#ingredient-form", {
             id: ingredient.id, name: ingredient.name, unit: ingredient.unit, calories_per_100: ingredient.calories_per_100
         });
@@ -58,28 +56,34 @@ const IngredientsPage = {
         const id = ingredient.id;
         delete ingredient.id;
         const done = function () {
+            Utils.unblock();
             Utils.hideModal("#ingredient-modal");
             toastr.success("Ingredient saved.");
-            IngredientsPage.load();
+            IngredientsController.load();
         };
+        const failed = function (message) {
+            Utils.unblock();
+            toastr.error(message);                   // rule that only the server can check - the modal stays open
+        };
+        Utils.block();
         if (id) {
-            RestClient.put("ingredients/" + id, ingredient, done);
+            IngredientService.update(id, ingredient, done, failed);
         } else {
-            RestClient.post("ingredients", ingredient, done);
+            IngredientService.create(ingredient, done, failed);
         }
     },
 
     openDeleteModal: function (id) {
-        $("#delete-ingredient-name").text(IngredientsPage.find(id).name);
+        $("#delete-ingredient-name").text(IngredientsController.find(id).name);
         $("#confirm-delete-ingredient").data("id", id);
         Utils.showModal("#delete-ingredient-modal");
     },
 
     remove: function () {
-        RestClient.delete("ingredients/" + $("#confirm-delete-ingredient").data("id"), function () {
+        IngredientService.remove($("#confirm-delete-ingredient").data("id"), function () {
             Utils.hideModal("#delete-ingredient-modal");
             toastr.success("Ingredient deleted.");
-            IngredientsPage.load();
+            IngredientsController.load();
         }, function (message) {
             Utils.hideModal("#delete-ingredient-modal");
             toastr.error(message);                   // e.g. "This ingredient is used in 3 recipe(s)..."

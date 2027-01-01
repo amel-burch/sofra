@@ -32,7 +32,7 @@
     </div>
 </div>
 
-<!-- Cards are rendered from GET /recipes (js/pages/recipes-page.js) -->
+<!-- Cards are rendered from GET /recipes (js/controllers/recipes-controller.js) -->
 <div class="row g-3" id="recipe-list"></div>
 
 <!-- Add / edit recipe -->
@@ -77,7 +77,7 @@
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="recipe-ingredient-select">Ingredients</label>
-                    <!-- These fields have no "name": the list is kept in RecipesPage.formIngredients and sent as "ingredients" -->
+                    <!-- These fields have no "name": the list is kept in RecipesController.formIngredients and sent as "ingredients" -->
                     <div class="row g-2 mb-2">
                         <div class="col-12 col-md-5"><select class="form-select" id="recipe-ingredient-select"></select></div>
                         <div class="col-4 col-md-2"><input type="number" min="0" step="any" class="form-control" id="recipe-ingredient-qty" placeholder="Qty"></div>

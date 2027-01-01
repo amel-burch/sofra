@@ -1,5 +1,9 @@
 RewriteEngine On
 
+# Only index.php and public/ (Swagger) may be opened from the web - never logs, config, source code or vendor
+RewriteRule ^(config|logs|middleware|rest|utils|vendor)(/|$) - [F,L]
+RewriteRule ^composer\.(json|lock)$ - [F,L]
+
 # Apache (XAMPP/MAMP) may hide the "Authorization: Bearer ..." header from PHP - pass it on
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

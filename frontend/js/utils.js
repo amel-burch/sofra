@@ -107,7 +107,7 @@ const Utils = {
     openRecipe: function (recipeId) {
         localStorage.setItem("sofra_recipe_id", recipeId);
         if (window.location.hash === "#recipe-details") {
-            RecipeDetailsPage.init();                 // already on the page -> just load the other recipe
+            RecipeDetailsController.init();                 // already on the page -> just load the other recipe
         } else {
             window.location.hash = "#recipe-details";
         }

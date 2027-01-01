@@ -1,16 +1,16 @@
 /*
  * My favorites: recipes saved by the logged-in user (GET /users/{me}/favorites).
  */
-const FavoritesPage = {
+const FavoritesController = {
     init: function () {
-        FavoritesPage.load();
+        FavoritesController.load();
         $("#favorite-list").off("click").on("click", ".btn-remove-favorite", function () {
-            FavoritesPage.remove($(this).data("id"));
+            FavoritesController.remove($(this).data("id"));
         });
     },
 
     load: function () {
-        RestClient.get("users/" + Auth.getUser().id + "/favorites", function (favorites) {
+        FavoriteService.getByUser(Auth.getUser().id, function (favorites) {
             if (favorites.length === 0) {
                 $("#favorite-list").html('<div class="col-12"><div class="empty-state"><i class="bi bi-heart"></i>No favorites yet. Tap the heart on a recipe to save it.</div></div>');
                 return;
@@ -37,9 +37,9 @@ const FavoritesPage = {
     },
 
     remove: function (id) {
-        RestClient.delete("favorites/" + id, function () {
+        FavoriteService.remove(id, function () {
             toastr.info("Removed from favorites.");
-            FavoritesPage.load();
+            FavoritesController.load();
         });
     }
 };
