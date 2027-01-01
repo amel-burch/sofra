@@ -154,7 +154,7 @@ every response, and `backend/.htaccess` blocks logs, config, source code and `ve
 
 ## Links
 - Swagger docs: http://localhost:8000/backend/public/v1/docs/ (local)
-- Deployed app: TODO live link (steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))
+- Deployed app: https://sofra-production-6d35d886.up.railway.app (steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))
 
 ## Project structure
 ```
